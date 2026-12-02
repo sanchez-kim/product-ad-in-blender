@@ -1,15 +1,47 @@
 # Cold brew ad: build it with Claude Code and Blender
 
-Prompts and small scripts for building a photoreal product ad shot. The product is a 500 ml cold brew bottle on an oak table in morning window light. You go from previs to look, set, an A/B experiment, a label, an 8 second push-in with a focus pull, a still ad and a motion ad. Claude Code drives Blender through the MCP for Blender add-on. The prompts and the follow-ups are human direction: you steer, check each picture and ask for fixes.
+Prompts, technique notes and scripts for a photoreal product-ad shot, built by Claude Code in Blender through the MCP for Blender add-on. The product is a 500 ml cold brew bottle on an oak table in a room, backlit by low morning sun. The steps go from a grey previs to light, materials, set, label, a photographic finish, an 8 second push-in with a focus pull, a still ad and a motion ad.
 
-**The core lesson:** what makes CG look real is mostly art direction, not render settings. Set props, three depth layers, motivated light, small imperfections and typography did more than doubling the samples. See [CHECKLIST.md](CHECKLIST.md).
+This is the second version, a rebuild. The first version is in [v1/](v1/). It still read too much as a render: the background, and the textures.
+
+## The result
+
+An 8 second push-in at 1920 x 1080 and 30 fps. A corked bottle of cold brew with a kraft label and a short glass of iced coffee stand on a long oak table. Low sun comes through a window in the back wall, toward the camera, and lights the coffee amber where sunlit oak stands behind it. The room behind is out of focus: a sideboard, a print, a lamp and a plant. Both vessels carry condensation, and the frames have a lens finish and fine film grain. From the last frame come a still ad with the headline "Slow, then cold." on the plain wall, and a motion ad with the same text fading in. It is close to the reference picture but not the same: the coffee is less saturated and more red-brown, and the bottle is framed smaller to leave room for the headline. The pictures are not in this repository.
+
+**The core lesson:** a clear liquid has no light of its own. It shows what stands behind it. The coffee turned amber only when a longer table put sunlit oak behind it. Tuning the absorption and adding scatter did not get there. See [CHECKLIST.md](CHECKLIST.md) for the five checks this run gave.
+
+## How the rebuild was run
+
+- **Two sessions.** The builder is one fresh, headless Claude Code session. It knew nothing about the scene and got only the prompts. The operator is a second Claude Code session. It sent the prompts, judged each result against the reference picture and wrote every follow-up.
+- **The reference picture** is a still of the same scene, built earlier in one direct session in Blender, without a prompt list. The technique notes in the prompt list carry what was learned in that build, and in one earlier try of the list.
+- **Hands off.** Nobody edited the scene by hand. Every change to the picture was a prompt.
+- **One prompt per step.** Ten planned steps. When a result missed, the operator sent a follow-up, with targets in numbers.
+
+## The numbers
+
+- 15 steps: 10 planned steps and 5 follow-ups. One follow-up was a false alarm about the GPU. Four concerned the coffee.
+- 313 min of session time for the builder, 538 tool calls.
+- 3 h 48 min for the long render of 240 frames, at a median of 56.5 s per frame.
+- About nine hours of machine time in all.
+
+The full account, with every step, error and correction, is in [RUN-LOG.md](RUN-LOG.md).
+
+## What is in each file
+
+- [PROMPTS.md](PROMPTS.md): the prompt list exactly as sent, with the five follow-ups in their places and the operator's reasons for each.
+- [TECHNIQUE-NOTES.md](TECHNIQUE-NOTES.md): the working rules and technique notes of the prompt list, grouped by step, with the reasons behind them and what the run added.
+- [CHECKLIST.md](CHECKLIST.md): five checks, each with the evidence from the run.
+- [RUN-LOG.md](RUN-LOG.md): the setup, the steps with their times, the follow-ups and why, the events, the final setup, the long render, the ad, the checks after the run and the limits.
+- [scripts/](scripts/): the builder's label script, frame-finishing script, ad page and screenshot script. See [scripts/README.md](scripts/README.md).
+- [v1/](v1/): version one, kept as it was.
 
 ## Requirements
 
-- Blender 5.x. The original run used Blender 5.0.1.
-- Claude Code, with a Claude subscription or an Anthropic Console account.
+- Blender 5.x. The run used Blender 5.0.1.
+- Claude Code, with a Claude subscription or an Anthropic Console account. The run used Claude Code 2.1.332.
 - The MCP for Blender add-on (needs Python 3.10 or newer and the `uv` package manager).
-- For the ad: python3 with numpy and Pillow (label), Google Chrome (still ad), ffmpeg and ffprobe (motion ad).
+- For the label, the finish and the ad: python3 with numpy and Pillow, a Chromium-based browser (the run used Google Chrome), ffmpeg and ffprobe.
+- A GPU for Cycles. The run used the Metal device on Apple Silicon.
 
 ## Install and connect
 
@@ -34,55 +66,53 @@ claude mcp add --env BLENDER_MCP_SAFE_MODE=1 blender -- uvx mcp-for-blender
 
 The add-on socket has no authentication or encryption. Keep it on localhost.
 
-Telemetry is opt-in for content. A minimal anonymous record still goes out by default. Set `DISABLE_TELEMETRY=true` in the same environment to turn all of it off.
+Telemetry is opt-in for content. A minimal anonymous record still goes out by default. Set `DISABLE_TELEMETRY=true` in the same environment to turn all of it off. The run used safe mode with telemetry off.
 
-## How to run
+## How to try it yourself
 
 1. Create an empty folder. Make a `fonts/` folder inside it and put the font files there (see Fonts).
-2. Open Blender with an empty file. Hide the 3D view sidebar and set Material Preview shading, so the screenshots Claude takes look right.
-3. Start Claude Code in the empty folder: `claude`. Keep one session for all parts.
-4. Paste the prompts from [PROMPTS.md](PROMPTS.md) in order. Look at each result before you send the next prompt.
-5. Edit nothing in Blender by hand. If something looks wrong, say so in the next prompt. That is how the fixes in PROMPTS.md came about.
+2. Enable your GPU in Blender under Preferences, System, Cycles Render Devices. In safe mode the add-on stops Claude from reading or changing the Preferences.
+3. Open Blender with an empty file and connect the add-on.
+4. Allow only python3, ffmpeg and ffprobe in Claude Code's shell, or change the rule in the first prompt to match what you allow.
+5. Pick a reference picture: one picture you trust, of the look you want.
+6. Start Claude Code in the empty folder: `claude`. Keep one session for all steps.
+7. Send prompts 01 to 09 from [PROMPTS.md](PROMPTS.md), in order. After each step, look at the result and compare it with your reference picture, in numbers and over areas.
+8. If a result misses, say so in a follow-up and give the target in numbers. Edit nothing in Blender by hand.
+9. Run the long render from the terminal (see below).
+10. Send prompt 10 for the ad.
 
-Your results will differ from ours. Treat the prompts as a starting point.
-
-For better first answers, add the rules and the technique notes in [RULES-AND-NOTES.md](RULES-AND-NOTES.md) to the prompts. In our test they took the same model to about the level of a stronger model on its first answers, with no follow-ups, at about 1.5 times the working time of the original prompts with their follow-up fixes.
+Your results will differ from ours. The follow-ups in PROMPTS.md were written for this run's results. Read them as examples, not as prompts to paste.
 
 ## Render the final from the terminal
 
 A full render takes much longer than a chat step, so render the saved file from the terminal. Put the flags after the file name. The settings come from the .blend file, so save first.
 
 ```
-blender -b final.blend -a
-```
-
-On Apple Silicon, pass the device after `--`:
-
-```
 blender -b final.blend -a -- --cycles-device METAL
 ```
 
-Tip: check which device renders. In our build, the saved device setting rendered on the CPU. The in-Blender test frames (about 63 s each) were almost certainly CPU times. The same frame rendered from the terminal without the flag took 61.5 s. With `-- --cycles-device METAL` the frames took about 11 s each, and all 240 frames finished in about 44 minutes. Time one frame, then compare it with the test frames Claude reported.
+(`METAL` is for Apple Silicon. Use the device for your machine.)
 
-Then build the ads with the scripts below.
+Check which device renders. Blender stamps each frame's render time into the PNG metadata (RenderTime). Compare the time of frame 1 with the test frames the builder reported. In the run, the test frames took 55.0 s to 60.0 s at 500 samples at most, and frame 1 of the long render took 55.14 s, so the GPU was in use. A speed test in the Blender window misled the builder once: see [RUN-LOG.md](RUN-LOG.md).
 
-## Scripts
+## Limits
 
-These are the scripts Claude wrote in the original run, cleaned up. Your session writes its own. Use these as a reference.
+- One run. It ran once on record, and one run does not show that it works every time.
+- One still-life product. No people and no pouring.
+- The builder ran on the strongest model we could use (`claude-fable-5-2`) at extra-high effort. Nobody tried these prompts on a weaker model.
+- It needs a judge at every step. In this run the operator judged, and the operator made errors that cost follow-ups.
+- It is not perfect. Some flicker is left in the glass. The front blur is mild. Two small lines on the label do not read in the shot. The coffee in the glass is lighter than in the bottle. The motion ad's text reaches full strength only on the last frame.
 
-- `scripts/make_label.py <fonts_dir> <out_dir>`: draws the kraft paper label and the ink mask with Pillow.
-- `scripts/ad.html`: the ad layout, 1920 x 1080. Copy it to `ad/ad.html` in your folder.
-- `scripts/shoot_ad.py <project_dir> [--chrome PATH]`: runs headless Chrome from python3 and writes `out/ad.png` and three transparent text overlays.
-- `scripts/motion_ad.sh <project_dir>`: ffmpeg command. It fades the text in over the last 3 seconds of the 8 second push-in.
+Details are in [RUN-LOG.md](RUN-LOG.md), "Limits".
 
 ## Fonts
 
-The repo ships no font files. Download both from Google Fonts and put them in `fonts/`:
+The repository includes no font files. Download both families from Google Fonts and put them in `fonts/`:
 
-- Montserrat (ExtraBold and Black): SIL Open Font License 1.1.
-- Cormorant Garamond (regular and italic): SIL Open Font License 1.1.
+- Montserrat (Black and ExtraBold): SIL Open Font License 1.1.
+- Cormorant Garamond (regular and italic, as variable fonts): SIL Open Font License 1.1.
 
-The scripts expect these names: `Montserrat-Black.ttf`, `Montserrat-ExtraBold.ttf`, `CormorantGaramond.ttf`, `CormorantGaramond-Italic.ttf`. Rename the downloaded files, or edit the names in the scripts. Keep each font's license file next to it if you share the font files. Do not sell the font files by themselves. Text set in these fonts in an image or video is a document made with the font, and the license does not restrict it.
+The scripts expect these names: `Montserrat-Black.ttf`, `Montserrat-ExtraBold.ttf`, `CormorantGaramond.ttf`, `CormorantGaramond-Italic.ttf`. Rename the downloaded files, or edit the names in the scripts. Keep each font's license file next to it if you share the font files. Do not sell the font files by themselves. Text set in these fonts inside a rendered picture is a document made with the font, and the license does not restrict it.
 
 ## Credits
 
@@ -93,3 +123,7 @@ The scripts expect these names: `Montserrat-Black.ttf`, `Montserrat-ExtraBold.tt
 ## License
 
 The prompts, scripts and documents in this repo are MIT licensed. See [LICENSE](LICENSE). The fonts and the add-on keep their own licenses.
+
+## Version one
+
+[v1/](v1/) holds the first version: its prompts, rules and technique notes, checklist and scripts, unchanged. See [v1/README.md](v1/README.md) for what it was and why it was rebuilt.
